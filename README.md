@@ -11,6 +11,8 @@ Users get notes they actually read, shown in your app. Reviewers get evidence: e
 
 Push `v1.9.0`. Taglore compares it with the right earlier version, has GitHub Copilot describe the change for users, checks every statement against the real commits, and publishes the notes where they are needed: the GitHub Release, your Docker image, an artifact or S3. Your app shows them in a What's New dialog and a changelog page. No database, no SaaS, no AI calls at runtime.
 
+See [Taglore on ScanComb](https://scancomb.com/open-source/taglore) for how release notes, SBOMs and vulnerability changes fit together as release evidence.
+
 ```yaml
 # .github/workflows/release-notes.yml
 on:
