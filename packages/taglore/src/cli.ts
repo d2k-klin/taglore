@@ -11,7 +11,7 @@ const HELP = `taglore ${TAGLORE_VERSION}: AI-written release notes from git tags
 Usage
   taglore generate [options] [--policy <file>]\n  taglore check --policy <file> [generate options] [--json]
   taglore verify --dir <folder> [--commit <sha>] [--version <tag>] [--json]
-  taglore verify --repo <owner/name> --version <tag> [--json]
+  taglore verify --repo <owner/name> --version <tag> [--gitlab] [--json]
 
 Versions
   --to <ref>              Release tag (default: tag on HEAD, or GITHUB_REF)
@@ -65,8 +65,10 @@ Review and history
 Output
   --portal                Include a static searchable changelog and evidence downloads in index.html
   --out <dir>             Write latest.json, release.json, RELEASE_NOTES.md here
+  --gitlab                 Publish a GitLab Release and Generic Package (CI_JOB_TOKEN or GITLAB_TOKEN)
+  --gitlab-server <url>    HTTPS instance (default: CI_SERVER_URL or https://gitlab.com)
   --github / --no-github  Create or update the GitHub Release (default: --no-github in the CLI)
-  --repo <owner/name>     Repository for GitHub publishing (default: GITHUB_REPOSITORY)
+  --repo <owner/name>     GitHub owner/repo or GitLab group/project (defaults to CI repository)
   --draft                 Create the GitHub Release as draft
   --release-body <m>      replace | prepend | append, for a release that already has a body
   --s3 <uri>              Upload the files to s3://bucket/prefix/
@@ -87,11 +89,16 @@ async function main() {
   if (process.argv[2] === "verify") {
     const { verifyBundle } = await import("./verify.js");
     const { values } = parseArgs({ args: process.argv.slice(3), options: {
+      gitlab: { type: "boolean" }, "gitlab-server": { type: "string" },
       dir: { type: "string" }, repo: { type: "string" }, version: { type: "string" },
       commit: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean" },
     } });
     if (values.help) return console.log(HELP);
-    const report = await verifyBundle({ ...values, token: process.env.GITHUB_TOKEN });
+    const report = await verifyBundle({
+      ...values, token: process.env.GITHUB_TOKEN, gitlabServer: values["gitlab-server"],
+      repo: values.repo ?? (values.gitlab ? process.env.CI_PROJECT_PATH : undefined),
+      version: values.version ?? (values.gitlab ? process.env.CI_COMMIT_TAG : undefined),
+    });
     if (values.json) console.log(JSON.stringify(report));
     else {
       for (const file of report.files) console.log("OK " + file);
@@ -124,6 +131,8 @@ async function main() {
       "max-diff-kb": { type: "string" },
       portal: { type: "boolean" },
       out: { type: "string" },
+      gitlab: { type: "boolean" },
+      "gitlab-server": { type: "string" },
       github: { type: "boolean" },
       "no-github": { type: "boolean" },
       repo: { type: "string" },
@@ -190,6 +199,8 @@ async function main() {
     maxDiffKb: values["max-diff-kb"] ? Number(values["max-diff-kb"]) : undefined,
     portal: values.portal,
     outputDir: values.out,
+    publishGitlabRelease: values.gitlab,
+    gitlabServer: values["gitlab-server"],
     publishGithubRelease: Boolean(values.github) && !values["no-github"],
     repository: values.repo,
     releaseDraft: values.draft,

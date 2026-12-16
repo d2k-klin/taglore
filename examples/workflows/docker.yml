@@ -19,7 +19,7 @@ jobs:
           fetch-depth: 0
 
       - id: notes
-        uses: d2k-klin/taglore@v1
+        uses: d2k-klin/taglore@v2
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           # Any folder inside the build context. Examples:

@@ -18,7 +18,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           # Personal repos: fine-grained PAT with the "Copilot Requests" permission.
           copilot-token: ${{ secrets.COPILOT_TOKEN }}

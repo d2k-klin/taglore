@@ -4,6 +4,8 @@ This guide takes a repository that already has version tags from "nothing" to re
 
 You need a repository with at least two version tags like `v1.0.0` and `v1.1.0`. No tags yet? `git tag v0.1.0 && git push --tags` on an older commit and `v0.2.0` on a newer one is enough to try it.
 
+For GitLab runners, use the [GitLab CI setup](v2.md#gitlab-ci). See the [live changelog](https://d2k-klin.github.io/taglore/) for a working example.
+
 ## 1. See the notes locally (2 minutes, nothing to install)
 
 Download the self-contained CLI (one file, Node 20 or later) and run it in your repository:
@@ -36,7 +38,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0 # tags and history
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
 ```
@@ -55,7 +57,7 @@ Push the next tag. The GitHub Release gets the notes, with a `taglore.json` atta
 Write the notes into the folder your app serves, before the image is built:
 
 ```yaml
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           output-dir: public/release-notes   # wherever your app serves static files

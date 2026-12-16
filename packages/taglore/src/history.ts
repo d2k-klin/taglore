@@ -18,7 +18,7 @@ export interface HistoryOptions {
   /** Earlier releases already loaded by the caller (history-file / history-branch). Used as is. */
   stored?: ReleaseNotes[] | null;
   cwd: string;
-  releases: GitHubReleases | null;
+  releases: Pick<GitHubReleases, "readAsset"> | null;
   log: { info(m: string): void; warn(m: string): void };
   /** Notes written in this run for earlier tags (backfill). Merged in, newest wins per version. */
   extra?: ReleaseNotes[];

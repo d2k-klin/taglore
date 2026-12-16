@@ -20,7 +20,7 @@ jobs:
           fetch-depth: 0
 
       - id: notes
-        uses: d2k-klin/taglore@v1
+        uses: d2k-klin/taglore@v2
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           evidence: strict                   # statements without a real commit are removed
@@ -49,6 +49,6 @@ jobs:
         with:
           name: release-review
 
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           notes-from: release-notes/release.json   # no second AI call, identical text

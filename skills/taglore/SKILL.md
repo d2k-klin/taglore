@@ -9,6 +9,8 @@ Taglore runs on a tag push (`v1.9.0`), picks the right base version, asks GitHub
 
 Source and full docs: https://github.com/d2k-klin/taglore
 
+For GitLab CI, use the [v2 guide](https://github.com/d2k-klin/taglore/blob/main/docs/v2.md) and the tag-triggered job in examples/gitlab-ci.yml. For verification, use taglore verify with a local directory, GitHub release or GitLab release. For readiness rules, use taglore check --policy with a JSON policy.
+
 ## 1. Inspect the target repository first
 
 Before writing anything, find out:
@@ -38,7 +40,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
 ```

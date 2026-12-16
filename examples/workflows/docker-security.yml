@@ -23,7 +23,7 @@ jobs:
           fetch-depth: 0
 
       - name: Release notes (into the image)
-        uses: d2k-klin/taglore@v1
+        uses: d2k-klin/taglore@v2
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           publish-github-release: false
@@ -43,7 +43,7 @@ jobs:
 
       - name: Security (repository + image) and publish
         id: security
-        uses: d2k-klin/taglore@v1
+        uses: d2k-klin/taglore@v2
         with:
           notes-from: release-notes/release.json
           security-image: ${{ env.IMAGE }}:{version}

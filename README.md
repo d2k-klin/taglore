@@ -7,7 +7,9 @@
 
 **Release notes, changelog and security evidence, straight from your git tags.**
 
-Users get notes they actually read, shown in your app. Reviewers get evidence: every statement points at real commits, and every release can carry a vulnerability diff and an SBOM.
+Publish to GitHub or GitLab, show changes in your app and verify the evidence attached to each release.
+
+**[Live changelog](https://d2k-klin.github.io/taglore/) · [Upgrade to v2](docs/v2.md) · [GitLab CI](examples/gitlab-ci.yml) · [Verify a release](#verify-a-release)**
 
 Push `v1.9.0`. Taglore compares it with the right earlier version, has GitHub Copilot describe the change for users, checks every statement against the real commits, and publishes the notes where they are needed: the GitHub Release, your Docker image, an artifact or S3. Your app shows them in a What's New dialog and a changelog page. No database, no SaaS, no AI calls at runtime.
 
@@ -29,7 +31,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0 # Taglore needs tags and history
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }} # see "GitHub Copilot setup"
 ```
@@ -60,6 +62,8 @@ New here? **[Try Taglore in 10 minutes](docs/getting-started.md)**: local previe
 
 ## Contents
 
+- [GitLab and v2 migration](docs/v2.md) · [Release policy](#release-readiness) · [Verification](#verify-a-release) · [Static portal](#static-changelog-and-evidence-downloads)
+- [Provider setup](#other-ai-providers) · [Translations](#multilingual-release-notes)
 - [How versions are compared](#how-versions-are-compared)
 - [GitHub Copilot setup](#github-copilot-setup)
 - [Recipes](#recipes): [Docker](#docker-any-language) · [What's New dialog](#whats-new-dialog-in-the-frontend) · [Review before publishing](#review-before-publishing-evidence-and-preview) · [Facts](#facts-the-ai-cant-see-in-the-code) · [Style rules](#style-rules-checked-in-code) · [Big releases](#big-releases) · [Unreleased](#unreleased-changes) · [Immutable releases](#immutable-releases-or-no-github-releases-at-all) · [Changelog page](#changelog-page) · [CRA user information](#cra-user-information-and-release-evidence) · [Security](#security-notes-and-sbom-per-release) · [Release Please](#with-release-please) · [Monorepos](#monorepos)
@@ -95,7 +99,7 @@ Every release gets a `taglore.json` asset. On a patch that doesn't announce, Tag
 A project that adopts Taglore at `v3.4.0` has a changelog page with one entry, and its next patch has no earlier announcement to reuse. `backfill` fixes both on the first run:
 
 ```yaml
-- uses: d2k-klin/taglore@v1
+- uses: d2k-klin/taglore@v2
   with:
     backfill: 20        # also write notes for up to 20 earlier tags
 ```
@@ -133,7 +137,7 @@ Choose a model available to your account or local runner. The same schema, citat
 | ollama | None | None | [Chat](https://docs.ollama.com/api/chat) on 127.0.0.1 port 11434 |
 
 ~~~yaml
-- uses: d2k-klin/taglore@v1
+- uses: d2k-klin/taglore@v2
   with:
     ai-provider: openai
     model: ${{ vars.RELEASE_MODEL }}
@@ -162,7 +166,7 @@ Each locale adds one model request, plus one if a patch reuses a previous announ
       - uses: actions/checkout@v6
         with: { fetch-depth: 0 }
       - id: notes
-        uses: d2k-klin/taglore@v1
+        uses: d2k-klin/taglore@v2
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           output-dir: release-notes          # inside the build context
@@ -181,7 +185,7 @@ The container then serves `GET /release-notes/latest.json` (or your code reads i
 Add `web-components: true` and Taglore writes `taglore-whats-new.js` next to the JSON: both web components in one file with no dependencies, served by your own app. No CDN, no npm.
 
 ```yaml
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           output-dir: release-notes
           web-components: true
@@ -223,7 +227,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with: { fetch-depth: 0 }
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           evidence: strict
@@ -246,7 +250,7 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/download-artifact@v5
         with: { name: release-review }
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           notes-from: release-notes/release.json   # publish exactly what was reviewed
 ```
@@ -260,7 +264,7 @@ Evidence shows that a statement points at real changes in this release. It does 
 Commits don't say which features are switched on in production, or that a change only reached some customers. Give the AI those facts per release, and they only apply to that release:
 
 ```yaml
-- uses: d2k-klin/taglore@v1
+- uses: d2k-klin/taglore@v2
   with:
     facts-file: docs/release-facts/{version}.md      # missing file = no facts for that release
     # or a command that prints them; it gets TAGLORE_VERSION, TAGLORE_FROM, TAGLORE_TO, TAGLORE_RELEASE_TYPE
@@ -295,7 +299,7 @@ When a release is larger than `max-diff-kb`, Taglore fills the budget file by fi
 For an "Upcoming" entry on a dev or staging environment, write notes for everything since the last release tag, without a tag:
 
 ```yaml
-- uses: d2k-klin/taglore@v1
+- uses: d2k-klin/taglore@v2
   with:
     unreleased: true              # to: HEAD, from: the newest release tag in this branch
     unreleased-label: Upcoming    # default: Unreleased
@@ -315,7 +319,7 @@ To keep the history somewhere that never depends on release files, store it in a
 permissions:
   contents: write
 steps:
-  - uses: d2k-klin/taglore@v1
+  - uses: d2k-klin/taglore@v2
     with:
       history-branch: taglore-data      # created on first use, no shared history with your code
 ```
@@ -340,7 +344,7 @@ or in React: `import { Changelog } from "@taglore/whats-new"` and `<Changelog />
 The EU Cyber Resilience Act asks manufacturers to tell users how long a version gets security updates, where to report vulnerabilities and, if they publish one, where the SBOM is (Annex II). It also asks them to disclose the vulnerabilities a security update fixes (Annex I, Part II). Release notes are where users already look, so Taglore can carry all of it:
 
 ```yaml
-- uses: d2k-klin/taglore@v1
+- uses: d2k-klin/taglore@v2
   with:
     security-scan: true
     support-until: "2027-12-31"
@@ -360,7 +364,7 @@ Taglore produces evidence; it doesn't certify compliance. Your support period, y
 Add `security-scan: true` and Taglore scans **both versions** with [Syft](https://github.com/anchore/syft) (SBOM) and [Grype](https://github.com/anchore/grype) (vulnerabilities). Both are checked against the same vulnerability database, downloaded once and then frozen, so "fixed" and "introduced" reflect your code changes, not database updates.
 
 ```yaml
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           security-scan: true
@@ -381,7 +385,7 @@ The security facts come from the scanners only. The AI never writes or edits the
 Lockfiles don't show OS packages or anything installed during `docker build`. Add `security-image` to scan the image as well, and compare it with the previous release's image. Because the notes are baked into the image, this takes two Taglore steps: notes before the build, the image scan after it. The second step reuses the first step's notes (`notes-from`), so there is no second AI call and the text stays identical.
 
 ```yaml
-      - uses: d2k-klin/taglore@v1            # 1. notes, baked into the image
+      - uses: d2k-klin/taglore@v2            # 1. notes, baked into the image
         with:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           publish-github-release: false
@@ -389,7 +393,7 @@ Lockfiles don't show OS packages or anything installed during `docker build`. Ad
 
       - run: docker build -t ghcr.io/acme/app:${{ github.ref_name }} . && docker push ghcr.io/acme/app:${{ github.ref_name }}
 
-      - uses: d2k-klin/taglore@v1            # 2. security: repository + image, then publish
+      - uses: d2k-klin/taglore@v2            # 2. security: repository + image, then publish
         with:
           notes-from: release-notes/release.json
           security-image: ghcr.io/acme/app:{version}   # {semver} for tags without the "v"
@@ -409,7 +413,7 @@ This is useful evidence for the EU Cyber Resilience Act's vulnerability-handling
         with:
           role-to-assume: arn:aws:iam::123456789012:role/release-notes
           aws-region: eu-central-1
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           s3-uri: s3://my-bucket/myapp/release-notes/
 ```
@@ -419,7 +423,7 @@ Needs `id-token: write` for OIDC. The role only needs `s3:PutObject` on that pre
 ### Artifact for another job
 
 ```yaml
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           upload-artifact: release-notes
 # later job:
@@ -436,7 +440,7 @@ on:
       from: { required: true }
       to: { required: true }
 # ...
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           from: ${{ inputs.from }}
           to: ${{ inputs.to }}
@@ -480,7 +484,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         if: ${{ steps.release.outputs.release_created }}
         with:
           to: ${{ steps.release.outputs.tag_name }}
@@ -496,7 +500,7 @@ Full workflow with the Docker build: [examples/workflows/release-please.yml](exa
 `paths` limits a release to part of the repository: only commits that touch those folders or files count, and the diff, the evidence and the security scan see nothing else. Pair it with `tag-prefix` for per-app tags such as `web-v1.2.0`, which is also the format of Release Please components.
 
 ```yaml
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         with:
           tag-prefix: web-v
           paths: apps/web, packages/ui      # the app and what it ships with
@@ -515,13 +519,22 @@ More in [examples/workflows](examples/workflows).
 
 | Input | Default | Description |
 |---|---|---|
+| `command` | generate | generate, check or verify |
+| `policy-file` | | JSON rules for generate or check |
+| `verify-dir` | | Verify the specified local directory |
+| `verify-repo`, `verify-commit` | | GitHub owner/repo and expected commit SHA |
+| `publish-gitlab-release` | false | Enable GitLab publishing and disable publish-github-release separately |
+| `gitlab-project`, `gitlab-server`, `gitlab-token` | | Project path, HTTPS instance and token for [GitLab](docs/v2.md) |
+| `portal` | false | Include a standalone changelog with evidence downloads |
+| `locales` | | Additional translation locales |
+| `openai-api-key`, `anthropic-api-key` | | Provider credentials from secrets |
 | `to` | triggering tag | Release tag |
 | `from` | | Base ref; switches `compare` to `explicit` |
 | `compare` | `auto` | `auto`, `previous-tag`, `previous-minor`, `previous-major`, `explicit` |
 | `tag-prefix` | `v` | Tag prefix, e.g. `web-v` for per-app tags like `web-v1.2.0` |
 | `paths` | | Monorepos: limit commits, diff, evidence and security scan to these folders/files |
 | `ai-provider` | `copilot` | `copilot`, `github-models`, `openai`, `anthropic`, `ollama`, `none` |
-| `model` | provider default | Model id |
+| `model` | provider default | Required for OpenAI, Anthropic and Ollama |
 | `copilot-token` | | Fine-grained PAT with Copilot Requests (personal repos) |
 | `copilot-version` | `latest` | `@github/copilot` version to install |
 | `backfill` | `0` | Onboarding: also write notes for up to this many earlier tags (max 50); tags that already have notes are skipped |
@@ -574,7 +587,7 @@ More in [examples/workflows](examples/workflows).
 | `github-token` | `github.token` | Token for Releases / GitHub Models |
 | `working-directory` | workspace | Repository folder |
 
-**Outputs:** `version`, `backfilled`, `context-truncated`, `style-issues`, `previous-version`, `release-type`, `announce`, `provider`, `release-url`, `markdown`, `json`, `latest-json-path`, `release-json-path`, `markdown-path`, `history-json-path`, `unverified-statements`, `artifact-name`, and with `security-scan`: `security-open`, `security-introduced`, `security-fixed`, `security-open-critical`, `security-open-high`, `security-json-path`, `sbom-path`, `image-sbom-path`.
+**Outputs:** `ready`, `verified`, `version`, `backfilled`, `context-truncated`, `style-issues`, `previous-version`, `release-type`, `announce`, `provider`, `release-url`, `markdown`, `json`, `latest-json-path`, `release-json-path`, `markdown-path`, `history-json-path`, `unverified-statements`, `artifact-name`, and with `security-scan`: `security-open`, `security-introduced`, `security-fixed`, `security-open-critical`, `security-open-high`, `security-json-path`, `sbom-path`, `image-sbom-path`.
 
 ## Static changelog and evidence downloads
 
@@ -623,7 +636,7 @@ node taglore.mjs verify --repo d2k-klin/taglore --version v1.8.1 --json
 Verification checks the schema, required files, byte counts, SHA-256 digests and release metadata. GitHub mode also compares the repository and tagged commit. Local mode accepts an expected full SHA and version. Exit code 1 means verification failed. JSON contains **ok**, **files** and **errors**. Use GITHUB_TOKEN for private repositories. Start with a trusted evidence.json. Checksums alone cannot authenticate its author.
 
 ~~~yaml
-- uses: d2k-klin/taglore@v1
+- uses: d2k-klin/taglore@v2
   with:
     command: verify
     verify-dir: release-notes
@@ -649,7 +662,7 @@ npx --package=https://github.com/d2k-klin/taglore/releases/latest/download/taglo
 Locked-down environments that can't use the action, or can't install packages on every run, can use `taglore.mjs`: one file with every dependency inside, attached to each release with `SHA256SUMS` and a signed build provenance attestation.
 
 ```bash
-gh release download v1.8.0 -R d2k-klin/taglore -p taglore.mjs -p SHA256SUMS
+gh release download v2.0.0 -R d2k-klin/taglore -p taglore.mjs -p SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 gh attestation verify taglore.mjs -R d2k-klin/taglore     # built by this repository's release workflow
 node taglore.mjs generate --to v1.9.0 --dry-run           # Node 20+, nothing else
@@ -661,6 +674,7 @@ Commit the file next to your pipeline, or mirror it, and pin the version you ver
 
 | File | Content |
 |---|---|
+| `index.html` | With portal enabled, search release history and download evidence |
 | `latest.json` | The announcement apps should show: this release if it announces, otherwise the last one that did |
 | `history.json` | Every release, newest first, for a changelog page |
 | `taglore-whats-new.js` | With `web-components`: the What's New and changelog web components |

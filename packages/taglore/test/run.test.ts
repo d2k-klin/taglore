@@ -49,6 +49,63 @@ afterAll(() => {
 });
 
 describe("runTaglore end to end", () => {
+  it("publishes GitLab files, updates without duplicate links and reuses the previous announcement", async () => {
+    const { vi } = await import("vitest");
+    const packages = new Map<string, string>();
+    const releases = new Map<string, { name: string; tag_name: string; assets: { links: unknown[] } }>();
+    const root = "https://gitlab.example/api/v4/projects/org%2Fgroup%2Fapp";
+    let mismatch = false;
+    const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+      expect(String(url).startsWith(root)).toBe(true);
+      expect(new Headers(init?.headers).get("PRIVATE-TOKEN")).toBe("fixture");
+      const path = String(url).slice(root.length);
+      const tag = path.split("/").at(-1)!;
+      const missing = () => new Response(null, { status: 404 });
+      if (path.startsWith("/repository/tags/")) {
+        const id = execFileSync("git", ["rev-parse", tag], { cwd: repo, encoding: "utf8" }).trim();
+        return Response.json({ commit: { id: mismatch ? "wrong" : id } });
+      }
+      if (path.startsWith("/packages/generic/taglore/")) {
+        if (init?.method === "PUT") packages.set(path, String(init.body));
+        return packages.has(path) ? new Response(packages.get(path)) : missing();
+      }
+      if (init?.method === "GET") return releases.has(tag) ? Response.json(releases.get(tag)) : missing();
+      const body = JSON.parse(String(init?.body));
+      if (init?.method === "POST") {
+        expect(path).toBe("/releases");
+        releases.set(body.tag_name, body);
+      } else {
+        expect(body.description).toContain("taglore:start");
+        expect(path).toBe("/releases/v1.1.0");
+      }
+      return Response.json(body);
+    });
+    try {
+      const opts = { cwd: repo, to: "v1.1.0", provider: "none", publishGitlabRelease: true,
+        repository: "org/group/app", gitlabServer: "https://gitlab.example", gitlabToken: "fixture", log: silent } as const;
+      const first = await runTaglore(opts);
+      expect(first.releaseUrl).toBe("https://gitlab.example/org/group/app/-/releases/v1.1.0");
+      expect(releases.get(opts.to)!.assets.links).toHaveLength(first.files.length);
+      expect(first.compareUrl).toContain("/-/compare/v1.0.0...v1.1.0");
+      const { verifyBundle } = await import("../src/verify.js");
+      const check = () => verifyBundle({ repo: opts.repository, gitlab: true, gitlabToken: "fixture",
+        gitlabServer: opts.gitlabServer, version: opts.to });
+      expect((await check()).errors).toEqual([]);
+      const path = "/packages/generic/taglore/v1.1.0/RELEASE_NOTES.md";
+      packages.set(path, "changed");
+      expect((await check()).ok).toBe(false);
+      await runTaglore(opts);
+      expect((await check()).ok).toBe(true);
+      const patch = await runTaglore({ ...opts, to: "v1.1.1" });
+      expect(patch.latest?.version).toBe("v1.1.0");
+      expect(patch.history?.releases.map(n => n.version)).toEqual(["v1.1.1", "v1.1.0"]);
+      mismatch = true;
+      expect((await check()).ok).toBe(false);
+      await expect(runTaglore(opts)).rejects.toThrow("does not match");
+      await expect(runTaglore({ ...opts, publishGithubRelease: true })).rejects.toThrow("separately");
+    } finally { mock.mockRestore(); }
+  });
+
   it("escapes portal text and includes the page in evidence", async () => {
     const r = await runTaglore({ cwd: repo, to: "v1.1.0", provider: "none", publishGithubRelease: false,
       portal: true, productName: "<script>unsafe</script>", dryRun: true, log: silent });

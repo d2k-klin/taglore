@@ -14,6 +14,8 @@ Use **taglore check --policy policy.json --to v1.9.0 --json** for a readiness re
 
 For OpenAI, Anthropic or local Ollama use **--provider openai**, **--provider anthropic** or **--provider ollama** with **--model**. Set OPENAI_API_KEY or ANTHROPIC_API_KEY in the environment for hosted models. Set **--on-ai-failure fail** to disable fallback.
 
+In GitLab CI, run **taglore generate --gitlab --provider none --portal --out release-notes** and **taglore verify --gitlab**. See the [v2 setup guide](https://github.com/d2k-klin/taglore/blob/main/docs/v2.md).
+
 Programmatic use:
 
 ```ts

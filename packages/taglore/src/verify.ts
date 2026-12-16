@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { GitLabReleases } from "./publish/gitlab.js";
 import { EvidenceIndexSchema } from "./evidence-index.js";
 import { ReleaseNotesSchema } from "./schema.js";
 
@@ -10,6 +11,9 @@ export interface VerifyOptions {
   version?: string;
   commit?: string;
   token?: string;
+  gitlab?: boolean;
+  gitlabServer?: string;
+  gitlabToken?: string;
 }
 
 type Reader = (name: string) => Promise<Buffer>;
@@ -49,7 +53,13 @@ export async function verifyBundle(options: VerifyOptions) {
   const { dir, repo, version, commit, token } = options;
   try {
     if (dir ? repo : !repo || !version) throw Error("Supply --dir or --repo with --version");
-    const remote = repo && version ? await github(repo, version, token) : undefined;
+    if (options.gitlab && dir) throw Error("Choose a local directory or GitLab");
+    const remote = repo && version ? (options.gitlab
+      ? await new GitLabReleases({
+          project: repo, server: options.gitlabServer ?? process.env.CI_SERVER_URL,
+          token: options.gitlabToken ?? process.env.GITLAB_TOKEN, jobToken: process.env.CI_JOB_TOKEN,
+        }).verificationSource(version)
+      : await github(repo, version, token)) : undefined;
     const read: Reader = remote?.read ?? (async name => {
       const file = join(dir!, name);
       if (!(await lstat(file)).isFile()) throw Error("Expected a regular file: " + name);
@@ -58,7 +68,7 @@ export async function verifyBundle(options: VerifyOptions) {
     const index = EvidenceIndexSchema.parse(JSON.parse((await read("evidence.json")).toString()));
     if (version && index.version !== version) errors.push("Release version mismatch");
     if (repo && index.repository?.toLowerCase() !== repo.toLowerCase()) errors.push("Repository mismatch");
-    if (!/^[a-f0-9]{40,64}$/.test(index.commit) || (remote && remote.sha !== index.commit) || (commit && commit !== index.commit))
+    if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(index.commit) || (remote && remote.sha !== index.commit) || (commit && commit !== index.commit))
       errors.push("Release commit mismatch");
     const names = new Set(index.files.map(f => f.name));
     if (names.size !== index.files.length) throw Error("Duplicate file in evidence.json");

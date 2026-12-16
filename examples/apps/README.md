@@ -11,7 +11,7 @@ Taglore only produces files. Any stack can ship and read them.
 In your workflow, run Taglore before the image build ([docker.yml](../workflows/docker.yml)):
 
 ```yaml
-- uses: d2k-klin/taglore@v1
+- uses: d2k-klin/taglore@v2
   with:
     output-dir: release-notes    # anywhere inside the Docker build context
 - run: docker build -t myapp:${{ github.ref_name }} .

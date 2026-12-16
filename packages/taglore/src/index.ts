@@ -24,3 +24,4 @@ export { buildSupport, normalizeContact, renderSupportSection } from "./support.
 export { SupportSchema, type Support } from "./schema.js";
 export { verifyBundle, type VerifyOptions } from "./verify.js";
 export { evaluatePolicy, PolicySchema, type ReleasePolicy } from "./policy.js";
+export { GitLabReleases, type GitLabOptions } from "./publish/gitlab.js";

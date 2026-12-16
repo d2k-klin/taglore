@@ -192,6 +192,15 @@ inputs:
     required: false
 
   # Outputs
+  publish-gitlab-release:
+    description: Publish to GitLab instead. Disable publish-github-release and provide gitlab-project and gitlab-token.
+    default: "false"
+  gitlab-project:
+    description: GitLab namespace/project including subgroups.
+  gitlab-server:
+    description: HTTPS GitLab instance URL. Defaults to https://gitlab.com.
+  gitlab-token:
+    description: GitLab API token with package and release write access.
   publish-github-release:
     description: Create or update the GitHub Release for the tag and attach taglore.json.
     required: false

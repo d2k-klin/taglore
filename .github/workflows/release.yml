@@ -82,7 +82,7 @@ jobs:
         with:
           to: ${{ steps.version.outputs.tag }}
           release-draft: true
-          # Optional secret. Without it, Copilot calls fail and Taglore falls back to commit-based notes.
+          # Use commit-based notes when Copilot is not configured.
           ai-provider: ${{ secrets.COPILOT_TOKEN && 'copilot' || 'none' }}
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           product-name: Taglore

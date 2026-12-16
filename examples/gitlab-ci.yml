@@ -1,0 +1,20 @@
+# Include this job in .gitlab-ci.yml. The runner needs git, curl and Node.js.
+taglore:
+  image: node:24
+  variables:
+    GIT_DEPTH: "0"
+    TAGLORE_VERSION: "v2.0.0"
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+/'
+  script:
+    - |
+      set -eu
+      base="https://github.com/d2k-klin/taglore/releases/download/$TAGLORE_VERSION"
+      curl -fsSLo taglore.mjs "$base/taglore.mjs"
+      curl -fsSLo SHA256SUMS "$base/SHA256SUMS"
+      sha256sum --check --ignore-missing SHA256SUMS
+    - node taglore.mjs generate --gitlab --provider none --portal --out release-notes
+    - node taglore.mjs verify --gitlab --commit "$CI_COMMIT_SHA" --json
+  artifacts:
+    paths:
+      - release-notes/

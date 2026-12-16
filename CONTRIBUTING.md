@@ -37,8 +37,9 @@ Tests run against real git repositories in temp folders, and the GitHub API is m
 
 ## Releasing (maintainers)
 
-1. Bump the version in `packages/taglore/package.json`, `packages/taglore/src/meta.ts` and `packages/whats-new/package.json`, run `npm run build`, and get it onto `main`.
+1. Keep package-lock.json and both package versions synchronized. Bump the version in `packages/taglore/package.json`, `packages/taglore/src/meta.ts` and `packages/whats-new/package.json`, run `npm run build`, and get it onto `main`.
 2. The release workflow sees a version without a tag and does the rest: creates the `vX.Y.Z` tag, writes the notes with Taglore itself into a draft release, attaches the self-contained CLI (`taglore.mjs`), the tarballs and `SHA256SUMS`, attests their build provenance, publishes the release and moves the `vX` major tag.
-3. Optional secrets: `COPILOT_TOKEN` (AI notes; without it the notes come from commit messages) and `RELEASE_TOKEN` (to move the major tag when workflow files changed).
-4. npm is off until it's turned on. Recommended: add `.github/workflows/release.yml` as a trusted publisher for `taglore` and `@taglore/whats-new` on npmjs.com and set the repository variable `NPM_TRUSTED_PUBLISHING=true` (no token, provenance included). A classic `NPM_TOKEN` secret works too. A package's very first version usually has to be published by hand before a trusted publisher can be added.
-5. Tick "Publish this Action to the GitHub Marketplace" on the new release to update the listing.
+3. The release must pass .github/release-policy.json and the bundled CLI verifies the release directory before upload. Stable main releases deploy that directory to GitHub Pages. Configure Pages for GitHub Actions before deploying. A draft created by the maintainer for the same version retains its author.
+4. Optional secrets: `COPILOT_TOKEN` (AI notes; without it the notes come from commit messages) and `RELEASE_TOKEN` (to move the major tag when workflow files changed).
+5. npm is off until it's turned on. Recommended: add `.github/workflows/release.yml` as a trusted publisher for `taglore` and `@taglore/whats-new` on npmjs.com and set the repository variable `NPM_TRUSTED_PUBLISHING=true` (no token, provenance included). A classic `NPM_TOKEN` secret works too. A package's very first version usually has to be published by hand before a trusted publisher can be added.
+6. Tick "Publish this Action to the GitHub Marketplace" on the new release to update the listing.

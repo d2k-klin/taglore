@@ -28,6 +28,15 @@ jobs:
           cd "$RUNNER_TEMP/cli"
           node taglore.mjs --version
           node taglore.mjs --help | grep -q -- "--history-branch"
+      - name: Check CLI and GitLab publishing support
+        run: |
+          node packages/taglore/dist/cli.js --help | grep -q -- '--gitlab'
+          scripts/scenario-repo.sh "$RUNNER_TEMP/cross-platform"
+          cli="$RUNNER_TEMP/cli/taglore.mjs"
+          cd "$RUNNER_TEMP/cross-platform"
+          node "$cli" generate --to v1.1.0 --provider none --portal --out public
+          node "$cli" verify --dir public --version v1.1.0 --commit "$(git rev-parse v1.1.0)"
+          test -s public/index.html
       - name: dist/ and schema/ are up to date
         run: |
           if ! git diff --exit-code -- dist schema; then

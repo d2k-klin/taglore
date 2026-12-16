@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0
 
       - id: notes
-        uses: d2k-klin/taglore@v1
+        uses: d2k-klin/taglore@v2
         if: ${{ steps.release.outputs.release_created }}
         with:
           to: ${{ steps.release.outputs.tag_name }}

@@ -55,12 +55,14 @@ async function main() {
   const githubToken = input("github-token") ?? process.env.GITHUB_TOKEN;
   const openaiApiKey = input("openai-api-key");
   const anthropicApiKey = input("anthropic-api-key");
+  const gitlabToken = input("gitlab-token");
   const copilotToken = input("copilot-token");
   // Outside GitHub Actions, setSecret just prints "::add-mask::<token>" in plain text.
   if (process.env.GITHUB_ACTIONS === "true") {
     if (githubToken) core.setSecret(githubToken);
     if (openaiApiKey) core.setSecret(openaiApiKey);
     if (anthropicApiKey) core.setSecret(anthropicApiKey);
+    if (gitlabToken) core.setSecret(gitlabToken);
     if (copilotToken) core.setSecret(copilotToken);
   }
 
@@ -71,7 +73,8 @@ async function main() {
     const { resolve } = await import("node:path");
     const report = await verifyBundle({
       dir: dir ? resolve(input("working-directory") ?? process.cwd(), dir) : undefined,
-      repo: dir ? undefined : input("verify-repo") ?? process.env.GITHUB_REPOSITORY,
+      gitlab: Boolean(input("gitlab-project")), gitlabToken, gitlabServer: input("gitlab-server"),
+      repo: dir ? undefined : input("gitlab-project") ?? input("verify-repo") ?? process.env.GITHUB_REPOSITORY,
       version: input("to"), commit: input("verify-commit"), token: githubToken,
     });
     core.setOutput("verified", String(report.ok));
@@ -149,6 +152,10 @@ async function main() {
     productName: input("product-name"),
     instructions: input("instructions"),
     githubToken,
+    publishGitlabRelease: bool("publish-gitlab-release", false),
+    gitlabServer: input("gitlab-server"),
+    gitlabToken,
+    repository: bool("publish-gitlab-release", false) ? input("gitlab-project") : undefined,
     publishGithubRelease: bool("publish-github-release", true),
     releaseDraft: bool("release-draft", false),
     includeCommits: bool("include-commits", true),

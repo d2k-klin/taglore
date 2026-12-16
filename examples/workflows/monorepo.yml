@@ -22,7 +22,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: d2k-klin/taglore@v1
+      - uses: d2k-klin/taglore@v2
         if: ${{ steps.release.outputs['apps/web--release_created'] }}
         with:
           to: ${{ steps.release.outputs['apps/web--tag_name'] }}
