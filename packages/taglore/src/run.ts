@@ -10,6 +10,7 @@ import { buildPromptWithReport, type ContextReport, extractJson } from "./prompt
 import { fillPlaceholders, loadFacts, type ReleaseVars } from "./facts.js";
 import { buildSupport } from "./support.js";
 import { buildVdr } from "./security/vdr.js";
+import { localesFor, translateNotes } from "./translate.js";
 import { evaluatePolicy, PolicySchema } from "./policy.js";
 import { buildEvidenceIndex } from "./evidence-index.js";
 import { compileTerms, evaluateAnswer, repairPrompt, styleIssues, type WritingStandard } from "./repair.js";
@@ -64,6 +65,7 @@ export interface TagloreOptions {
   excludes?: string[];
   maxDiffKb?: number;
   language?: string;
+  locales?: string[];
   tone?: string;
   audience?: string;
   productName?: string;
@@ -331,6 +333,8 @@ export async function runTaglore(opts: TagloreOptions = {}): Promise<TagloreResu
   const { readFile: readPolicy } = await import("node:fs/promises");
   const { resolve: resolvePolicy } = await import("node:path");
   const policy = o.policyFile ? PolicySchema.parse(JSON.parse(await readPolicy(resolvePolicy(cwd, o.policyFile), "utf8"))) : null;
+  const locales = o.backfillRun ? [] : localesFor(o.locales);
+  if (locales.length && o.provider === "none") throw Error("Translations require an AI provider");
   const prefix = o.tagPrefix ?? "v";
   const compare = o.compare ?? "auto";
   const standard = standardOf(o);
@@ -599,6 +603,32 @@ export async function runTaglore(opts: TagloreOptions = {}): Promise<TagloreResu
   }
   if (latest) {
     files.push({ name: "latest.json", content: JSON.stringify(latest, null, 2) + "\n", contentType: "application/json", cacheControl: "public, max-age=60" });
+  }
+
+  if (provider) {
+    for (const locale of locales) {
+      const localized = await translateNotes(notes, locale, provider);
+      const localizedLatest = latest && latest !== notes ? await translateNotes(latest, locale, provider) : null;
+      const terms = compileTerms(o.forbiddenTerms);
+      const issues = styleIssues(localized, changes.commits, terms);
+      if (localizedLatest) issues.push(...styleIssues(localizedLatest, [], terms));
+      if (issues.length) {
+        const message = locale + ": " + issues.join(", ");
+        if (styleCheck === "strict") throw Error(message);
+        remainingStyle.push(message);
+        log.warn(message);
+      }
+      const json = (name: string, n: ReleaseNotes) => files.push({
+        name: name + "." + locale + ".json", content: JSON.stringify(n, null, 2) + "\n",
+        contentType: "application/json", cacheControl: "public, max-age=60",
+      });
+      json("release", localized);
+      if (latest) json("latest", localizedLatest ?? localized);
+      files.push({ name: "RELEASE_NOTES." + locale + ".md", content: renderMarkdown(localized, {
+        commits: changes.commits, compareUrl, includeCommits: o.includeCommits,
+        securitySection: security ? renderSecuritySection(security, o.securityMaxItems, { product: productNameOf(o) }) : undefined,
+      }), contentType: "text/markdown; charset=utf-8", cacheControl: "public, max-age=300" });
+    }
   }
 
   if (o.webComponentSource && !o.backfillRun) {

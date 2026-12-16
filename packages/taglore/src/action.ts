@@ -142,6 +142,7 @@ async function main() {
     announceOn: list<ReleaseType>("announce-on"),
     excludes: list<string>("exclude"),
     maxDiffKb: input("max-diff-kb") ? Number(input("max-diff-kb")) : undefined,
+    locales: list<string>("locales"),
     language: input("language"),
     tone: input("tone"),
     audience: input("audience"),

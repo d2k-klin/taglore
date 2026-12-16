@@ -29,6 +29,7 @@ AI
   --patch-notes <m>       commits | ai | announce: how patch releases are written (default: ai)
   --backfill <n>          Onboarding: also write notes for up to n earlier tags (max 50)
   --on-ai-failure <m>     fallback | fail (default: fallback)
+  --locale <tag>          Translate release notes and announcement (repeatable, e.g. de or fr-CA)
   --language <lang>       Default: English
   --tone <text>           Default: "friendly and concise"
   --audience <text>       Default: "end users of the application"
@@ -113,6 +114,7 @@ async function main() {
       "patch-notes": { type: "string" },
       backfill: { type: "string" },
       "on-ai-failure": { type: "string" },
+      locale: { type: "string", multiple: true },
       language: { type: "string" },
       tone: { type: "string" },
       audience: { type: "string" },
@@ -178,6 +180,7 @@ async function main() {
     backfill: values.backfill !== undefined ? Number(values.backfill) : undefined,
     onAiFailure: values["on-ai-failure"] as "fallback" | "fail" | undefined,
     language: values.language,
+    locales: values.locale,
     tone: values.tone,
     audience: values.audience,
     instructions: values.instructions,

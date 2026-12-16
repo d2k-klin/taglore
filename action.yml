@@ -74,6 +74,8 @@ inputs:
     description: "fallback (commit-based notes, keep going) | fail"
     required: false
     default: fallback
+  locales:
+    description: Additional translation locales, comma separated (for example de,fr-CA). Requires an AI provider.
   language:
     description: Language of the notes.
     required: false

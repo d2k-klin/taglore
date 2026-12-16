@@ -95,10 +95,15 @@ jobs:
           to: v1.1.0
           ai-provider: ollama
           model: test
+          locales: de
+          output-dir: translated
           on-ai-failure: fail
           publish-github-release: false
           github-token: ""
-      - run: test "${{ steps.local-model.outputs.provider }}" = ollama
+      - run: |
+          test "${{ steps.local-model.outputs.provider }}" = ollama
+          test -s "$RUNNER_TEMP/demo/translated/release.de.json"
+          test -s "$RUNNER_TEMP/demo/translated/latest.de.json"
 
   release-scenarios:
     # The real action (uses: ./) against one fixture repo, once per release scenario.

@@ -142,6 +142,18 @@ Choose a model available to your account or local runner. The same schema, citat
 
 Hosted providers receive the selected commits, diffs and facts. For a local model, install it on the runner first, then use **taglore generate --provider ollama --model YOUR_MODEL --to v1.10.0 --dry-run**. Set **max-diff-kb** to fit your model.
 
+### Multilingual release notes
+
+Set **language** for the main notes. Add **locales** to translate the title, summary and items for up to ten additional locales. For example, set **locales** to **de,fr-CA** or repeat the CLI option.
+
+~~~bash
+taglore generate --to v1.11.0 --locale de --locale fr-CA --out public/notes
+~~~
+
+Serve **latest.de.json** in the German dialog. **release.de.json** and **RELEASE_NOTES.de.md** describe the exact version. All variants are indexed. Primary history, Markdown headings, scanner output and commit subjects retain their original language. Review translations before release.
+
+Each locale adds one model request, plus one if a patch reuses a previous announcement. Only the text fields go to the translator. Commit references, versions and support dates are copied. Translation failures stop publication to avoid serving the wrong language. The option requires an AI provider and applies only to the triggering release during backfill.
+
 ## Recipes
 
 ### Docker, any language

@@ -49,6 +49,31 @@ afterAll(() => {
 });
 
 describe("runTaglore end to end", () => {
+  it("translates only prose and indexes localized output", async () => {
+    const { vi } = await import("vitest");
+    const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+      const prompt = JSON.parse(String(init?.body)).messages[0].content;
+      const fields = JSON.parse(prompt.split("\n").at(-1));
+      expect(fields.commits).toBeUndefined();
+      return Response.json({ message: { content: JSON.stringify({ ...fields, title: "<b>Neu</b>" }) } });
+    });
+    try {
+      const opts = { cwd: repo, to: "v1.1.0", provider: "ollama", model: "fixture", aiFor: [],
+        publishGithubRelease: false, dryRun: true, log: silent } as const;
+      const result = await runTaglore({ ...opts, aiFor: [], locales: ["de-de", "de-DE"] });
+      const file = (name: string) => result.files.find(f => f.name === name)!.content;
+      const translated = JSON.parse(file("release.de-DE.json"));
+      expect(translated.title).toBe("Neu");
+      expect(translated.highlights).toEqual(result.notes.highlights);
+      expect(file("latest.de-DE.json")).toBe(file("release.de-DE.json"));
+      expect(file("evidence.json")).toContain("RELEASE_NOTES.de-DE.md");
+      expect(mock).toHaveBeenCalledTimes(1);
+      await expect(runTaglore({ ...opts, aiFor: [], locales: ["../x"] })).rejects.toThrow();
+      mock.mockResolvedValue(Response.json({ message: { content: "{}" } }));
+      await expect(runTaglore({ ...opts, aiFor: [], locales: ["fr"] })).rejects.toThrow("field count");
+    } finally { mock.mockRestore(); }
+  });
+
   it("reports all readiness failures and prevents writes on failed policy", async () => {
     const opts = { cwd: repo, to: "v1.1.0", provider: "none", publishGithubRelease: false,
       policyFile: "policy.json", outputDir: "blocked", log: silent } as const;
