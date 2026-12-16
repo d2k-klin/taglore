@@ -9,7 +9,7 @@ import type { ProviderName } from "./providers/types.js";
 const HELP = `taglore ${TAGLORE_VERSION}: AI-written release notes from git tags
 
 Usage
-  taglore generate [options]
+  taglore generate [options] [--policy <file>]\n  taglore check --policy <file> [generate options] [--json]
   taglore verify --dir <folder> [--commit <sha>] [--version <tag>] [--json]
   taglore verify --repo <owner/name> --version <tag> [--json]
 
@@ -102,6 +102,7 @@ async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      policy: { type: "string" },
       to: { type: "string" },
       from: { type: "string" },
       compare: { type: "string" },
@@ -159,10 +160,13 @@ async function main() {
   });
 
   if (values.version) return console.log(TAGLORE_VERSION);
-  if (values.help || positionals[0] !== "generate") return console.log(HELP);
+  const checkOnly = positionals[0] === "check";
+  if (values.help || (!checkOnly && positionals[0] !== "generate")) return console.log(HELP);
 
   const quiet = Boolean(values.json);
   const result = await runTaglore({
+    policyFile: values.policy,
+    checkOnly,
     to: values.to,
     from: values.from,
     compare: (values.compare as CompareMode | undefined) ?? (values.from ? "explicit" : "auto"),
@@ -214,6 +218,12 @@ async function main() {
     log: quiet ? { info: () => {}, warn: (m) => console.error(`warning: ${m}`) } : undefined,
   });
 
+  if (checkOnly && result.readiness) {
+    const report = result.readiness;
+    console.log(values.json ? JSON.stringify(report) : report.ready ? "Release ready" : report.failures.join("\n"));
+    if (!report.ready) process.exitCode = 1;
+    return;
+  }
   if (values.json) console.log(JSON.stringify({ ...result, files: result.files.map((f) => f.name) }, null, 2));
   else if (values["dry-run"] || !values.out) console.log(`\n${result.markdown}`);
 }

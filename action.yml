@@ -6,8 +6,10 @@ branding:
   color: orange
 
 inputs:
+  policy-file:
+    description: JSON release policy. Required for check and optional for generate.
   command:
-    description: Generate notes or verify an existing evidence bundle (generate or verify).
+    description: Generate notes or verify an existing evidence bundle (generate, check or verify).
     default: generate
   verify-dir:
     description: Local evidence folder for verification instead of a GitHub Release.
@@ -237,6 +239,8 @@ inputs:
     required: false
 
 outputs:
+  ready:
+    description: Whether the release passed its policy checks.
   verified:
     description: Whether the evidence bundle passed verification.
   context-truncated:

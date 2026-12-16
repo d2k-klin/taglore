@@ -49,6 +49,21 @@ afterAll(() => {
 });
 
 describe("runTaglore end to end", () => {
+  it("reports all readiness failures and prevents writes on failed policy", async () => {
+    const opts = { cwd: repo, to: "v1.1.0", provider: "none", publishGithubRelease: false,
+      policyFile: "policy.json", outputDir: "blocked", log: silent } as const;
+    const file = join(repo, "policy.json");
+    writeFileSync(file, JSON.stringify({ requireSupportUntil: true, maxOpenCritical: 0 }));
+    expect((await runTaglore({ ...opts, checkOnly: true })).readiness?.failures).toHaveLength(2);
+    await expect(runTaglore(opts)).rejects.toThrow("Release policy failed");
+    expect(existsSync(join(repo, "blocked"))).toBe(false);
+    writeFileSync(file, JSON.stringify({ requireVerifiedNotes: true, minStatements: 1 }));
+    expect((await runTaglore({ ...opts, checkOnly: true })).readiness?.ready).toBe(true);
+    expect(existsSync(join(repo, "blocked"))).toBe(false);
+    writeFileSync(file, JSON.stringify({ typo: true }));
+    await expect(runTaglore(opts)).rejects.toThrow();
+  });
+
   it("verifies the exact bundle and rejects missing, altered or unsafe entries", async () => {
     const { verifyBundle } = await import("../src/verify.js");
     const dir = join(repo, "verify");

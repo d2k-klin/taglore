@@ -544,6 +544,29 @@ More in [examples/workflows](examples/workflows).
 
 **Outputs:** `version`, `backfilled`, `context-truncated`, `style-issues`, `previous-version`, `release-type`, `announce`, `provider`, `release-url`, `markdown`, `json`, `latest-json-path`, `release-json-path`, `markdown-path`, `history-json-path`, `unverified-statements`, `artifact-name`, and with `security-scan`: `security-open`, `security-introduced`, `security-fixed`, `security-open-critical`, `security-open-high`, `security-json-path`, `sbom-path`, `image-sbom-path`.
 
+## Release readiness
+
+Save a [policy](schema/policy.schema.json) as policy.json. Every rule is optional. Unknown keys and empty policies are rejected.
+
+~~~json
+{
+  "requireSecurityScan": true,
+  "requireSecurityContact": true,
+  "requireVerifiedNotes": true,
+  "maxOpenCritical": 0,
+  "maxStyleIssues": 0,
+  "minStatements": 1
+}
+~~~
+
+~~~bash
+node taglore.mjs check --policy policy.json --to v1.9.0 --provider none --security --security-contact security@example.org --json
+~~~
+
+**check** runs generation without publishing and returns ready and failures. Exit code 1 blocks CI. Use **generate --policy policy.json** to enforce the same checks before writing or publishing. The Action accepts **policy-file** with **command: check** or **command: generate** and sets **ready** on a completed check. See [our release workflow](.github/workflows/release.yml).
+
+Add **requireSupportUntil** to require a deadline. The critical limit counts all open findings and requires a scan. Verified notes require fresh checks and zero unverified statements, including removed statements. Run backfill separately.
+
 ## Verify a release
 
 Use the self-contained CLI to check a local bundle or a published GitHub release.

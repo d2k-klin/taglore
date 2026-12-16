@@ -75,7 +75,7 @@ async function main() {
     core.info("Verified " + report.files.join(", "));
     return;
   }
-  if (command !== "generate") throw Error("Unknown command " + command);
+  if (command !== "generate" && command !== "check") throw Error("Unknown command " + command);
   const from = input("from");
   const provider = (input("ai-provider") ?? "copilot") as ProviderName;
   const copilotCommand = provider === "copilot" ? await ensureCopilot(input("copilot-version") ?? "latest") : undefined;
@@ -86,6 +86,8 @@ async function main() {
   const grypeCommand = security ? await ensureAnchoreTool("grype", input("grype-version") ?? "latest") : undefined;
 
   const result = await runTaglore({
+    checkOnly: command === "check",
+    policyFile: input("policy-file"),
     copilotCommand,
     webComponentSource: bool("web-components", false)
       ? await (await import("node:fs/promises")).readFile(new URL("./whats-new.js", import.meta.url), "utf8")
@@ -150,6 +152,12 @@ async function main() {
     dryRun: bool("dry-run", false),
     log: { info: (m) => core.info(m), warn: (m) => core.warning(m) },
   });
+
+  if (result.readiness) {
+    core.setOutput("ready", String(result.readiness.ready));
+    if (!result.readiness.ready) throw Error(result.readiness.failures.join("\n"));
+    if (command === "check") return core.info("Release ready");
+  }
 
   // Artifact upload (optional): same files, for a later job such as a Docker build.
   const artifactName = input("upload-artifact");

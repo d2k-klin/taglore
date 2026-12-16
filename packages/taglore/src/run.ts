@@ -10,6 +10,7 @@ import { buildPromptWithReport, type ContextReport, extractJson } from "./prompt
 import { fillPlaceholders, loadFacts, type ReleaseVars } from "./facts.js";
 import { buildSupport } from "./support.js";
 import { buildVdr } from "./security/vdr.js";
+import { evaluatePolicy, PolicySchema } from "./policy.js";
 import { buildEvidenceIndex } from "./evidence-index.js";
 import { compileTerms, evaluateAnswer, repairPrompt, styleIssues, type WritingStandard } from "./repair.js";
 import { copilotProvider } from "./providers/copilot.js";
@@ -77,6 +78,8 @@ export interface TagloreOptions {
   baselineFile?: string;
 
   outputDir?: string;
+  policyFile?: string;
+  checkOnly?: boolean;
   webComponentSource?: string;
   s3Uri?: string;
   s3Region?: string;
@@ -171,6 +174,7 @@ export interface TagloreOptions {
 }
 
 export interface TagloreResult {
+  readiness?: ReturnType<typeof evaluatePolicy>;
   version: string;
   previousVersion: string | null;
   releaseType: ReleaseType;
@@ -310,6 +314,14 @@ export async function runTaglore(opts: TagloreOptions = {}): Promise<TagloreResu
   const o = { ...opts };
   const log = o.log ?? consoleLog;
   const cwd = o.cwd ?? process.cwd();
+  if (o.checkOnly) {
+    if (!o.policyFile) throw Error("check requires a policy file");
+    o.dryRun = true;
+  }
+  if (o.policyFile && o.backfill) throw Error("Run backfill separately from policy checks");
+  const { readFile: readPolicy } = await import("node:fs/promises");
+  const { resolve: resolvePolicy } = await import("node:path");
+  const policy = o.policyFile ? PolicySchema.parse(JSON.parse(await readPolicy(resolvePolicy(cwd, o.policyFile), "utf8"))) : null;
   const prefix = o.tagPrefix ?? "v";
   const compare = o.compare ?? "auto";
   const standard = standardOf(o);
@@ -620,6 +632,10 @@ export async function runTaglore(opts: TagloreOptions = {}): Promise<TagloreResu
   });
   files.push({ name: "evidence.json", content: JSON.stringify(evidenceIndex, null, 2) + "\n", contentType: "application/json", cacheControl: "public, max-age=300" });
 
+  const readiness = policy ? evaluatePolicy(policy, evidenceIndex) : undefined;
+  if (readiness && !readiness.ready && !o.checkOnly)
+    throw Error("Release policy failed: " + readiness.failures.join(", "));
+
   // 5d. Review page (not part of the published files: it lists commit subjects)
   if (o.previewFile) {
     const { mkdir, writeFile } = await import("node:fs/promises");
@@ -706,6 +722,7 @@ export async function runTaglore(opts: TagloreOptions = {}): Promise<TagloreResu
     latest,
     markdown,
     files,
+    readiness,
     writtenFiles,
     s3Keys,
     releaseUrl,

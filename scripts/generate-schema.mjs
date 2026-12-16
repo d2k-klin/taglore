@@ -1,7 +1,7 @@
 // Writes schema/release.schema.json from the zod schema, so apps and the action agree on one format.
 import { writeFile, mkdir } from "node:fs/promises";
 import { z } from "zod";
-import { EvidenceIndexSchema, ReleaseNotesSchema } from "../packages/taglore/dist/index.js";
+import { PolicySchema, EvidenceIndexSchema, ReleaseNotesSchema } from "../packages/taglore/dist/index.js";
 
 const schema = {
   ...z.toJSONSchema(ReleaseNotesSchema, { io: "output" }),
@@ -19,3 +19,5 @@ const evidence = {
 };
 await writeFile("schema/evidence.schema.json", JSON.stringify(evidence, null, 2) + "\n");
 console.log("schema/evidence.schema.json written");
+
+await writeFile("schema/policy.schema.json", JSON.stringify(z.toJSONSchema(PolicySchema), null, 2) + "\n");

@@ -85,6 +85,7 @@ jobs:
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           product-name: Taglore
           output-dir: ${{ runner.temp }}/release-evidence
+          policy-file: .github/release-policy.json
           security-scan: true
           security-contact: https://github.com/d2k-klin/taglore/security/policy
           audience: developers who use the Taglore GitHub Action, CLI and What's New components

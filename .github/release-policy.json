@@ -1,0 +1,5 @@
+{
+  "requireSecurityScan": true,
+  "requireSecurityContact": true,
+  "requireVerifiedNotes": true
+}
