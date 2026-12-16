@@ -67,8 +67,8 @@ jobs:
         env:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "$GITHUB_ACTOR_ID+$GITHUB_ACTOR@users.noreply.github.com"
           git tag -a "$TAG" -m "Taglore $TAG"
           git push origin "refs/tags/$TAG"
 
@@ -83,8 +83,14 @@ jobs:
           # Optional secret. Without it, Copilot calls fail and Taglore falls back to commit-based notes.
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           product-name: Taglore
+          security-scan: true
+          security-contact: https://github.com/d2k-klin/taglore/security/policy
           audience: developers who use the Taglore GitHub Action, CLI and What's New components
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
       - name: Build installable packages and the self-contained CLI
         if: steps.version.outputs.create != 'skip'
         run: |

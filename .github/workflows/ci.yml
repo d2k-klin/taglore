@@ -20,6 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - run: TZ=America/Los_Angeles npm test -w @taglore/whats-new
       - run: npm run build
       - name: The self-contained CLI runs without node_modules
         run: |
@@ -68,6 +69,7 @@ jobs:
           test "$(jq -r '.highlights[0].commits | length' "$RUNNER_TEMP/demo/out/release.json")" = "1"
           test -s "$RUNNER_TEMP/demo/review/preview.html"
           test ! -e "$RUNNER_TEMP/demo/out/preview.html"
+          jq -e '.files[] | select(.name=="taglore-whats-new.js")' "$RUNNER_TEMP/demo/out/evidence.json"
           grep -q "taglore-changelog" "$RUNNER_TEMP/demo/out/taglore-whats-new.js"
 
   release-scenarios:

@@ -86,7 +86,7 @@ export function filterReleases(releases: ReleaseNotes[], query: string): Release
 /** "2026-03-15T10:00:00+01:00" -> a short local date. Falls back to the raw text. */
 export function formatDate(iso: string, locale?: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric" });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric", ...(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? { timeZone: "UTC" } : {}) });
 }
 
 /** Only https: and mailto: links are rendered; anything else (javascript:, data:, http:) is dropped. */

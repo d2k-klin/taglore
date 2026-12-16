@@ -331,6 +331,13 @@ describe("immutable releases and the history branch", () => {
     expect(v.draft).toBe(true);
     expect(v.body).toContain("Written by Release Please");
     expect(v.assets.map((a) => a.name)).toContain("taglore.json");
+    const { createHash } = await import("node:crypto");
+    const index = JSON.parse(v.assets.find(a => a.name === "evidence.json")!.content);
+    expect(index.files.map((f: { name: string }) => f.name)).toContain("taglore-notes.md");
+    for (const f of index.files) {
+      const file = v.assets.find(a => a.name === f.name)!;
+      expect(createHash("sha256").update(file.content).digest("hex")).toBe(f.sha256);
+    }
   });
 
   it("history-branch: stores history.json and latest.json in a branch, without GitHub Releases", async () => {

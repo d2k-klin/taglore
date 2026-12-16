@@ -77,6 +77,7 @@ export interface TagloreOptions {
   baselineFile?: string;
 
   outputDir?: string;
+  webComponentSource?: string;
   s3Uri?: string;
   s3Region?: string;
   dryRun?: boolean;
@@ -579,6 +580,10 @@ export async function runTaglore(opts: TagloreOptions = {}): Promise<TagloreResu
     files.push({ name: "latest.json", content: JSON.stringify(latest, null, 2) + "\n", contentType: "application/json", cacheControl: "public, max-age=60" });
   }
 
+  if (o.webComponentSource && !o.backfillRun) {
+    files.push({ name: "taglore-whats-new.js", content: o.webComponentSource, contentType: "text/javascript; charset=utf-8", cacheControl: "public, max-age=300" });
+  }
+
   // 5b. History for a changelog page
   const historyLimit = o.historyLimit ?? 20;
   let history: History | null = null;
@@ -641,12 +646,17 @@ export async function runTaglore(opts: TagloreOptions = {}): Promise<TagloreResu
       log.info("Unreleased notes: no GitHub Release is created.");
     } else if (o.publishGithubRelease ?? true) {
       if (!releases) throw new Error("Publishing a GitHub Release needs a token and repository (or set publish-github-release: false).");
-      const assets: ReleaseAsset[] = [{ name: RELEASE_ASSET_NAME, content: JSON.stringify(notes, null, 2) + "\n", contentType: "application/json" }];
-      for (const f of files.filter((f) => ["security.json", "sbom.cdx.json", "sbom-image.cdx.json", "vdr.cdx.json", "evidence.json"].includes(f.name))) {
-        assets.push({ name: f.name, content: f.content, contentType: f.contentType });
-      }
-      // Same bytes as history.json, so its hash in evidence.json matches the asset too.
-      if (history) assets.push({ name: HISTORY_ASSET_NAME, content: files.find((f) => f.name === "history.json")!.content, contentType: "application/json" });
+      // Keep the established GitHub names and index the exact bytes attached there.
+      const aliases = new Map([
+        ["release.json", RELEASE_ASSET_NAME], ["history.json", HISTORY_ASSET_NAME],
+        ["latest.json", "taglore-latest.json"], ["RELEASE_NOTES.md", "taglore-notes.md"],
+      ]);
+      const githubIndex = { ...evidenceIndex, files: evidenceIndex.files.map(f => ({ ...f, name: aliases.get(f.name) ?? f.name })) };
+      const assets: ReleaseAsset[] = files.map(f => ({
+        name: aliases.get(f.name) ?? f.name,
+        content: f.name === "evidence.json" ? JSON.stringify(githubIndex, null, 2) + "\n" : f.content,
+        contentType: f.contentType,
+      }));
       const rel = await releases.publish({
         tag: to,
         name: `${to}: ${notes.title}`,

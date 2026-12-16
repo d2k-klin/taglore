@@ -586,6 +586,10 @@ Commit the file next to your pipeline, or mirror it, and pin the version you ver
 
 JSON follows [`schema/release.schema.json`](schema/release.schema.json): `version`, `previousVersion`, `releaseType`, `announce`, `date`, `title`, `summary`, `highlights[]`, `improvements[]`, `fixes[]`, `breaking[]`, `generator`, plus `security` (counts) and `support` (end of support, contact, SBOM link) when configured. Generate types for your language from the schema with any JSON Schema tool.
 
+### Evidence downloads
+
+From v1.8.1 each index uses the exact names at its destination. On GitHub, download `taglore.json`, `taglore-history.json`, `taglore-latest.json` and `taglore-notes.md` when listed. In folders, artifacts and S3 these are `release.json`, `history.json`, `latest.json` and `RELEASE_NOTES.md`. The optional web component is indexed and shipped with the notes. Support deadlines use the same calendar day in every time zone.
+
 ## Security
 
 - Every statement must cite commits that exist in the compared range; with `evidence: strict`, statements that don't are removed before publishing.
