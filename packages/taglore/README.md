@@ -12,6 +12,8 @@ Run `taglore verify --dir release-notes --json` to check a bundle or `taglore ve
 
 Use **taglore check --policy policy.json --to v1.9.0 --json** for a readiness report. Apply the same file with **generate --policy policy.json** to block publication on failure.
 
+For OpenAI, Anthropic or local Ollama use **--provider openai**, **--provider anthropic** or **--provider ollama** with **--model**. Set OPENAI_API_KEY or ANTHROPIC_API_KEY in the environment for hosted models. Set **--on-ai-failure fail** to disable fallback.
+
 Programmatic use:
 
 ```ts

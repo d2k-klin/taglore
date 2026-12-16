@@ -23,7 +23,7 @@ Versions
   --unreleased-label <l>  Version label for --unreleased (default: Unreleased)
 
 AI
-  --provider <name>       copilot | github-models | none (default: copilot)
+  --provider <name>       copilot | github-models | openai | anthropic | ollama | none (default: copilot)
   --model <id>            Model id passed to the provider
   --ai-for <types>        Release types that get AI notes (default: major,minor)
   --patch-notes <m>       commits | ai | announce: how patch releases are written (default: ai)
@@ -74,7 +74,7 @@ Output
   --dry-run               Print the notes, publish nothing
   --json                  Print the result as JSON instead of Markdown
 
-Tokens are read from GITHUB_TOKEN and COPILOT_GITHUB_TOKEN.
+Tokens are read from GITHUB_TOKEN, COPILOT_GITHUB_TOKEN, OPENAI_API_KEY or ANTHROPIC_API_KEY.
 `;
 
 function list<T extends string>(v: string | undefined): T[] | undefined {

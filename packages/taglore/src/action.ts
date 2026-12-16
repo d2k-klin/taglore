@@ -53,10 +53,14 @@ async function ensureAnchoreTool(name: "syft" | "grype", version: string): Promi
 
 async function main() {
   const githubToken = input("github-token") ?? process.env.GITHUB_TOKEN;
+  const openaiApiKey = input("openai-api-key");
+  const anthropicApiKey = input("anthropic-api-key");
   const copilotToken = input("copilot-token");
   // Outside GitHub Actions, setSecret just prints "::add-mask::<token>" in plain text.
   if (process.env.GITHUB_ACTIONS === "true") {
     if (githubToken) core.setSecret(githubToken);
+    if (openaiApiKey) core.setSecret(openaiApiKey);
+    if (anthropicApiKey) core.setSecret(anthropicApiKey);
     if (copilotToken) core.setSecret(copilotToken);
   }
 
@@ -88,6 +92,8 @@ async function main() {
   const result = await runTaglore({
     checkOnly: command === "check",
     policyFile: input("policy-file"),
+    openaiApiKey,
+    anthropicApiKey,
     copilotCommand,
     webComponentSource: bool("web-components", false)
       ? await (await import("node:fs/promises")).readFile(new URL("./whats-new.js", import.meta.url), "utf8")

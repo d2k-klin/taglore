@@ -37,8 +37,12 @@ inputs:
     required: false
 
   # AI
+  openai-api-key:
+    description: OpenAI API key for ai-provider openai. Use a secret and specify model.
+  anthropic-api-key:
+    description: Anthropic API key for ai-provider anthropic. Use a secret and specify model.
   ai-provider:
-    description: "copilot | github-models | none"
+    description: "copilot | github-models | openai | anthropic | ollama | none"
     required: false
     default: copilot
   model:
@@ -258,7 +262,7 @@ outputs:
   announce:
     description: "true when this release creates a new in-app announcement"
   provider:
-    description: Who wrote the notes (copilot, github-models or fallback).
+    description: AI provider name or fallback for commit-based notes.
   release-url:
     description: URL of the GitHub Release.
   markdown:

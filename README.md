@@ -122,6 +122,26 @@ Prefer another model source? `ai-provider: github-models` uses the GitHub Models
 
 If the AI call fails, Taglore falls back to commit-based notes and keeps your release going (`on-ai-failure: fail` to stop instead).
 
+### Other AI providers
+
+Choose a model available to your account or local runner. The same schema, citation checks and retry rules apply to all providers. Set **on-ai-failure** to **fail** if commit-based fallback is unsuitable.
+
+| ai-provider | Action secret input | CLI environment | API |
+|---|---|---|---|
+| openai | openai-api-key | OPENAI_API_KEY | [Responses](https://developers.openai.com/api/docs/quickstart) |
+| anthropic | anthropic-api-key | ANTHROPIC_API_KEY | [Messages](https://platform.claude.com/docs/en/api/messages/create) |
+| ollama | None | None | [Chat](https://docs.ollama.com/api/chat) on 127.0.0.1 port 11434 |
+
+~~~yaml
+- uses: d2k-klin/taglore@v1
+  with:
+    ai-provider: openai
+    model: ${{ vars.RELEASE_MODEL }}
+    openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+~~~
+
+Hosted providers receive the selected commits, diffs and facts. For a local model, install it on the runner first, then use **taglore generate --provider ollama --model YOUR_MODEL --to v1.10.0 --dry-run**. Set **max-diff-kb** to fit your model.
+
 ## Recipes
 
 ### Docker, any language
@@ -488,7 +508,7 @@ More in [examples/workflows](examples/workflows).
 | `compare` | `auto` | `auto`, `previous-tag`, `previous-minor`, `previous-major`, `explicit` |
 | `tag-prefix` | `v` | Tag prefix, e.g. `web-v` for per-app tags like `web-v1.2.0` |
 | `paths` | | Monorepos: limit commits, diff, evidence and security scan to these folders/files |
-| `ai-provider` | `copilot` | `copilot`, `github-models`, `none` |
+| `ai-provider` | `copilot` | `copilot`, `github-models`, `openai`, `anthropic`, `ollama`, `none` |
 | `model` | provider default | Model id |
 | `copilot-token` | | Fine-grained PAT with Copilot Requests (personal repos) |
 | `copilot-version` | `latest` | `@github/copilot` version to install |

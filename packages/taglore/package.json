@@ -1,6 +1,6 @@
 {
   "name": "taglore",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "Release notes, changelog and security evidence from git tags: AI-written notes checked against real commits, published to GitHub Releases, Docker builds, artifacts and S3.",
   "license": "MIT",
   "homepage": "https://github.com/d2k-klin/taglore#readme",

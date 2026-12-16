@@ -79,6 +79,27 @@ jobs:
           verify-dir: ${{ runner.temp }}/demo/out
           to: v1.1.0
 
+      - name: Start an Ollama fixture without credentials
+        run: |
+          node -e '
+            require("node:http").createServer((req, res) => {
+              if (req.url !== "/api/chat") return res.writeHead(404).end();
+              const notes = {title: "Search", summary: "Find results faster."};
+              res.end(JSON.stringify({message: {content: JSON.stringify(notes)}}));
+            }).listen(11434, "127.0.0.1");
+          ' > "$RUNNER_TEMP/ollama.log" 2>&1 &
+      - id: local-model
+        uses: ./
+        with:
+          working-directory: ${{ runner.temp }}/demo
+          to: v1.1.0
+          ai-provider: ollama
+          model: test
+          on-ai-failure: fail
+          publish-github-release: false
+          github-token: ""
+      - run: test "${{ steps.local-model.outputs.provider }}" = ollama
+
   release-scenarios:
     # The real action (uses: ./) against one fixture repo, once per release scenario.
     # github-token is empty so nothing is read from this repository's own releases.

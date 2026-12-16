@@ -13,6 +13,7 @@ import { buildVdr } from "./security/vdr.js";
 import { evaluatePolicy, PolicySchema } from "./policy.js";
 import { buildEvidenceIndex } from "./evidence-index.js";
 import { compileTerms, evaluateAnswer, repairPrompt, styleIssues, type WritingStandard } from "./repair.js";
+import { httpProvider } from "./providers/http.js";
 import { copilotProvider } from "./providers/copilot.js";
 import { githubModelsProvider } from "./providers/github-models.js";
 import type { AiProvider, ProviderName } from "./providers/types.js";
@@ -45,6 +46,8 @@ export interface TagloreOptions {
   provider?: ProviderName;
   model?: string;
   copilotToken?: string;
+  openaiApiKey?: string;
+  anthropicApiKey?: string;
   copilotCommand?: string;
   copilotArgs?: string[];
   /** Which release types get AI notes. Others use commit-based notes. Default: major, minor (patches: see patchNotes). */
@@ -225,6 +228,12 @@ function makeProvider(o: TagloreOptions): AiProvider | null {
       if (!token) throw new Error("github-models needs a GitHub token (GITHUB_TOKEN with models: read).");
       return githubModelsProvider({ token, model: o.model });
     }
+    case "openai":
+      return httpProvider("openai", o.model, o.openaiApiKey);
+    case "anthropic":
+      return httpProvider("anthropic", o.model, o.anthropicApiKey);
+    case "ollama":
+      return httpProvider("ollama", o.model);
     case "copilot":
       return copilotProvider({
         token: o.copilotToken ?? process.env.COPILOT_GITHUB_TOKEN,
@@ -233,7 +242,7 @@ function makeProvider(o: TagloreOptions): AiProvider | null {
         extraArgs: o.copilotArgs,
       });
     default:
-      throw new Error(`Unknown provider "${o.provider}". Use copilot, github-models or none.`);
+      throw new Error(`Unknown provider "${o.provider}". Use copilot, github-models, openai, anthropic, ollama or none.`);
   }
 }
 

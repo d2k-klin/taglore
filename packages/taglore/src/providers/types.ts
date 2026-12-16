@@ -8,4 +8,4 @@ export interface AiProvider {
   generate(prompt: string): Promise<AiResult>;
 }
 
-export type ProviderName = "copilot" | "github-models" | "none";
+export type ProviderName = "copilot" | "github-models" | "none" | import("./http.js").HttpProvider;
