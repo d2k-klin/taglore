@@ -72,6 +72,13 @@ jobs:
           jq -e '.files[] | select(.name=="taglore-whats-new.js")' "$RUNNER_TEMP/demo/out/evidence.json"
           grep -q "taglore-changelog" "$RUNNER_TEMP/demo/out/taglore-whats-new.js"
 
+      - name: Verify the generated bundle
+        uses: ./
+        with:
+          command: verify
+          verify-dir: ${{ runner.temp }}/demo/out
+          to: v1.1.0
+
   release-scenarios:
     # The real action (uses: ./) against one fixture repo, once per release scenario.
     # github-token is empty so nothing is read from this repository's own releases.
@@ -189,6 +196,12 @@ jobs:
           output-dir: out-a
       - name: Build an old and a new image (Alpine 3.14.0 -> 3.20.3)
         run: |
+          for version in 3.14.0 3.20.3; do
+            docker pull "alpine:$version" || {
+              docker pull "mirror.gcr.io/library/alpine:$version"
+              docker tag "mirror.gcr.io/library/alpine:$version" "alpine:$version"
+            }
+          done
           printf 'FROM alpine:3.14.0\n' | docker build -q -t taglore-demo:v1.0.0 -
           printf 'FROM alpine:3.20.3\nCOPY out-a/ /srv/release-notes/\n' > "$RUNNER_TEMP/sec/Dockerfile.ci"
           docker build -q -t taglore-demo:v1.1.0 -f "$RUNNER_TEMP/sec/Dockerfile.ci" "$RUNNER_TEMP/sec"

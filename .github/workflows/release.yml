@@ -81,8 +81,10 @@ jobs:
           to: ${{ steps.version.outputs.tag }}
           release-draft: true
           # Optional secret. Without it, Copilot calls fail and Taglore falls back to commit-based notes.
+          ai-provider: ${{ secrets.COPILOT_TOKEN && 'copilot' || 'none' }}
           copilot-token: ${{ secrets.COPILOT_TOKEN }}
           product-name: Taglore
+          output-dir: ${{ runner.temp }}/release-evidence
           security-scan: true
           security-contact: https://github.com/d2k-klin/taglore/security/policy
           audience: developers who use the Taglore GitHub Action, CLI and What's New components
@@ -101,6 +103,7 @@ jobs:
           # One file with every dependency inside: nothing is installed when it runs.
           node scripts/bundle-cli.mjs "$RUNNER_TEMP/pkg/taglore.mjs"
           rm -f "$RUNNER_TEMP/pkg/taglore.mjs.LEGAL.txt"
+          node "$RUNNER_TEMP/pkg/taglore.mjs" verify --dir "$RUNNER_TEMP/release-evidence" --commit "$GITHUB_SHA"
           cd "$RUNNER_TEMP/pkg"
           # Version-less copies give stable URLs: releases/latest/download/taglore.tgz
           cp taglore-[0-9]*.tgz taglore.tgz

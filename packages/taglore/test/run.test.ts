@@ -49,6 +49,22 @@ afterAll(() => {
 });
 
 describe("runTaglore end to end", () => {
+  it("verifies the exact bundle and rejects missing, altered or unsafe entries", async () => {
+    const { verifyBundle } = await import("../src/verify.js");
+    const dir = join(repo, "verify");
+    await runTaglore({ cwd: repo, to: "v1.1.0", provider: "none", publishGithubRelease: false, outputDir: dir, log: silent });
+    expect((await verifyBundle({ dir })).ok).toBe(true);
+    expect((await verifyBundle({ dir, commit: "a".repeat(40) })).ok).toBe(false);
+    writeFileSync(join(dir, "latest.json"), "{}");
+    rmSync(join(dir, "history.json"));
+    expect((await verifyBundle({ dir })).errors).toHaveLength(2);
+    const path = join(dir, "evidence.json");
+    const index = JSON.parse(readFileSync(path, "utf8"));
+    index.files[0].name = "../outside";
+    writeFileSync(path, JSON.stringify(index));
+    expect((await verifyBundle({ dir })).errors.join()).toContain("Invalid file name");
+  });
+
   it("minor release: AI notes, compared with previous minor, announces", async () => {
     const out = join(repo, "out-minor");
     const r = await runTaglore({ cwd: repo, to: "v1.1.0", copilotCommand: fakeCopilot, publishGithubRelease: false, outputDir: out, log: silent });

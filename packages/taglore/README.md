@@ -8,6 +8,8 @@ npx --package=https://github.com/d2k-klin/taglore/releases/latest/download/taglo
 npx --package=https://github.com/d2k-klin/taglore/releases/latest/download/taglore.tgz taglore --help
 ```
 
+Run `taglore verify --dir release-notes --json` to check a bundle or `taglore verify --repo d2k-klin/taglore --version v1.8.1` for a GitHub Release.
+
 Programmatic use:
 
 ```ts

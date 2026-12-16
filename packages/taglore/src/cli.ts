@@ -10,6 +10,8 @@ const HELP = `taglore ${TAGLORE_VERSION}: AI-written release notes from git tags
 
 Usage
   taglore generate [options]
+  taglore verify --dir <folder> [--commit <sha>] [--version <tag>] [--json]
+  taglore verify --repo <owner/name> --version <tag> [--json]
 
 Versions
   --to <ref>              Release tag (default: tag on HEAD, or GITHUB_REF)
@@ -80,6 +82,23 @@ function list<T extends string>(v: string | undefined): T[] | undefined {
 }
 
 async function main() {
+  if (process.argv[2] === "verify") {
+    const { verifyBundle } = await import("./verify.js");
+    const { values } = parseArgs({ args: process.argv.slice(3), options: {
+      dir: { type: "string" }, repo: { type: "string" }, version: { type: "string" },
+      commit: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean" },
+    } });
+    if (values.help) return console.log(HELP);
+    const report = await verifyBundle({ ...values, token: process.env.GITHUB_TOKEN });
+    if (values.json) console.log(JSON.stringify(report));
+    else {
+      for (const file of report.files) console.log("OK " + file);
+      for (const error of report.errors) console.error(error);
+      console.log(report.ok ? "Evidence verified" : "Verification failed");
+    }
+    if (!report.ok) process.exitCode = 1;
+    return;
+  }
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {

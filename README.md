@@ -544,6 +544,27 @@ More in [examples/workflows](examples/workflows).
 
 **Outputs:** `version`, `backfilled`, `context-truncated`, `style-issues`, `previous-version`, `release-type`, `announce`, `provider`, `release-url`, `markdown`, `json`, `latest-json-path`, `release-json-path`, `markdown-path`, `history-json-path`, `unverified-statements`, `artifact-name`, and with `security-scan`: `security-open`, `security-introduced`, `security-fixed`, `security-open-critical`, `security-open-high`, `security-json-path`, `sbom-path`, `image-sbom-path`.
 
+## Verify a release
+
+Use the self-contained CLI to check a local bundle or a published GitHub release.
+
+~~~bash
+node taglore.mjs verify --dir release-notes --commit "$(git rev-parse HEAD)"
+node taglore.mjs verify --repo d2k-klin/taglore --version v1.8.1 --json
+~~~
+
+Verification checks the schema, required files, byte counts, SHA-256 digests and release metadata. GitHub mode also compares the repository and tagged commit. Local mode accepts an expected full SHA and version. Exit code 1 means verification failed. JSON contains **ok**, **files** and **errors**. Use GITHUB_TOKEN for private repositories. Start with a trusted evidence.json. Checksums alone cannot authenticate its author.
+
+~~~yaml
+- uses: d2k-klin/taglore@v1
+  with:
+    command: verify
+    verify-dir: release-notes
+    verify-commit: ${{ github.sha }}
+~~~
+
+For a published release omit **verify-dir**, set **to** to its tag, and optionally set **verify-repo** to another owner/repo. This read-only command sets **verified** and needs no model or scanner. Download bundles from v1.8.1 or later for complete manifests.
+
 ## CLI
 
 Same engine, for local previews or other CI systems. The CLI is attached to every release as a tarball, so `npx` runs it straight from GitHub (pin a version with `releases/download/v1.2.1/taglore-1.2.1.tgz`; dependencies still come from the npm registry):

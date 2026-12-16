@@ -6,6 +6,15 @@ branding:
   color: orange
 
 inputs:
+  command:
+    description: Generate notes or verify an existing evidence bundle (generate or verify).
+    default: generate
+  verify-dir:
+    description: Local evidence folder for verification instead of a GitHub Release.
+  verify-repo:
+    description: GitHub owner/repo for verification. Defaults to this repository. Set to with the tag.
+  verify-commit:
+    description: Expected full commit SHA for evidence verification.
   # Versions
   to:
     description: Release tag. Default is the tag that triggered the workflow.
@@ -228,6 +237,8 @@ inputs:
     required: false
 
 outputs:
+  verified:
+    description: Whether the evidence bundle passed verification.
   context-truncated:
     description: "\"true\" when the release was larger than max-diff-kb and the AI saw only part of it (the log lists what was left out)"
   style-issues:

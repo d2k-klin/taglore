@@ -60,6 +60,22 @@ async function main() {
     if (copilotToken) core.setSecret(copilotToken);
   }
 
+  const command = input("command") ?? "generate";
+  if (command === "verify") {
+    const { verifyBundle } = await import("./verify.js");
+    const dir = input("verify-dir");
+    const { resolve } = await import("node:path");
+    const report = await verifyBundle({
+      dir: dir ? resolve(input("working-directory") ?? process.cwd(), dir) : undefined,
+      repo: dir ? undefined : input("verify-repo") ?? process.env.GITHUB_REPOSITORY,
+      version: input("to"), commit: input("verify-commit"), token: githubToken,
+    });
+    core.setOutput("verified", String(report.ok));
+    if (!report.ok) throw Error(report.errors.join("\n"));
+    core.info("Verified " + report.files.join(", "));
+    return;
+  }
+  if (command !== "generate") throw Error("Unknown command " + command);
   const from = input("from");
   const provider = (input("ai-provider") ?? "copilot") as ProviderName;
   const copilotCommand = provider === "copilot" ? await ensureCopilot(input("copilot-version") ?? "latest") : undefined;

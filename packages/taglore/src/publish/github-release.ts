@@ -126,6 +126,7 @@ export class GitHubReleases {
       const { data } = await this.octokit.rest.repos.updateRelease({
         ...this.ref,
         release_id: draft.id,
+        tag_name: o.tag,
         ...(mode === "replace" || !draft.name ? { name: o.name } : {}),
         body: composeBody(draft.body, o.body, mode),
         prerelease: o.prerelease,
