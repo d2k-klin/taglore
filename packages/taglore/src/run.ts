@@ -2,6 +2,7 @@ import { collectChanges, DEFAULT_EXCLUDES, normalizePaths, type ChangeSet } from
 import { type EvidenceMode, type EvidenceReport, renderEvidenceMarkdown, skippedEvidence, verifyEvidence } from "./evidence.js";
 import { fallbackNotes } from "./fallback.js";
 import { buildHistory, HISTORY_ASSET_NAME } from "./history.js";
+import { renderPortal } from "./portal.js";
 import { renderPreview } from "./preview.js";
 import { git, isShallow, listTags, refDate, resolveRef } from "./git.js";
 import { renderMarkdown } from "./markdown.js";
@@ -83,6 +84,7 @@ export interface TagloreOptions {
   baselineFile?: string;
 
   outputDir?: string;
+  portal?: boolean;
   policyFile?: string;
   checkOnly?: boolean;
   webComponentSource?: string;
@@ -643,6 +645,11 @@ export async function runTaglore(opts: TagloreOptions = {}): Promise<TagloreResu
     files.push({ name: "history.json", content: JSON.stringify(history, null, 2) + "\n", contentType: "application/json", cacheControl: "public, max-age=60" });
   }
 
+  if (o.portal && !o.backfillRun) {
+    files.push({ name: "index.html", content: renderPortal(productNameOf(o), history?.releases ?? [notes], latest, files.map(f => f.name)),
+      contentType: "text/html; charset=utf-8", cacheControl: "public, max-age=60" });
+  }
+
   // 5c. Evidence index: every file above with its SHA-256, the commit, and how the notes were checked.
   const evidenceIndex = buildEvidenceIndex({
     product: productNameOf(o),
@@ -703,7 +710,7 @@ export async function runTaglore(opts: TagloreOptions = {}): Promise<TagloreResu
       if (!releases) throw new Error("Publishing a GitHub Release needs a token and repository (or set publish-github-release: false).");
       // Keep the established GitHub names and index the exact bytes attached there.
       const aliases = new Map([
-        ["release.json", RELEASE_ASSET_NAME], ["history.json", HISTORY_ASSET_NAME],
+        ["index.html", "taglore-changelog.html"], ["release.json", RELEASE_ASSET_NAME], ["history.json", HISTORY_ASSET_NAME],
         ["latest.json", "taglore-latest.json"], ["RELEASE_NOTES.md", "taglore-notes.md"],
       ]);
       const githubIndex = { ...evidenceIndex, files: evidenceIndex.files.map(f => ({ ...f, name: aliases.get(f.name) ?? f.name })) };

@@ -63,6 +63,7 @@ Review and history
   --history-branch <b>    Keep history.json and latest.json in this branch (needs a token)
 
 Output
+  --portal                Include a static searchable changelog and evidence downloads in index.html
   --out <dir>             Write latest.json, release.json, RELEASE_NOTES.md here
   --github / --no-github  Create or update the GitHub Release (default: --no-github in the CLI)
   --repo <owner/name>     Repository for GitHub publishing (default: GITHUB_REPOSITORY)
@@ -121,6 +122,7 @@ async function main() {
       instructions: { type: "string" },
       exclude: { type: "string", multiple: true },
       "max-diff-kb": { type: "string" },
+      portal: { type: "boolean" },
       out: { type: "string" },
       github: { type: "boolean" },
       "no-github": { type: "boolean" },
@@ -186,6 +188,7 @@ async function main() {
     instructions: values.instructions,
     excludes: values.exclude,
     maxDiffKb: values["max-diff-kb"] ? Number(values["max-diff-kb"]) : undefined,
+    portal: values.portal,
     outputDir: values.out,
     publishGithubRelease: Boolean(values.github) && !values["no-github"],
     repository: values.repo,

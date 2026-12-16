@@ -576,6 +576,18 @@ More in [examples/workflows](examples/workflows).
 
 **Outputs:** `version`, `backfilled`, `context-truncated`, `style-issues`, `previous-version`, `release-type`, `announce`, `provider`, `release-url`, `markdown`, `json`, `latest-json-path`, `release-json-path`, `markdown-path`, `history-json-path`, `unverified-statements`, `artifact-name`, and with `security-scan`: `security-open`, `security-introduced`, `security-fixed`, `security-open-critical`, `security-open-high`, `security-json-path`, `sbom-path`, `image-sbom-path`.
 
+## Static changelog and evidence downloads
+
+[Explore Taglore releases](https://d2k-klin.github.io/taglore/). Search versions, open the latest announcement or download the evidence files.
+
+~~~bash
+taglore generate --to v1.12.0 --provider none --portal --out public/notes
+~~~
+
+Set **portal: true** in the Action. Serve the whole output directory on a static host. The generated index.html includes history, a search field, an announcement preview when available and links to the current evidence. GitHub attaches the page as **taglore-changelog.html**. The [release workflow](.github/workflows/release.yml) shows how to deploy with GitHub Pages.
+
+Choose a dedicated output folder. Generation replaces index.html there. Only host files intended for public download, which can include dependency versions and security reports. Keep private review previews outside that directory.
+
 ## Release readiness
 
 Save a [policy](schema/policy.schema.json) as policy.json. Every rule is optional. Unknown keys and empty policies are rejected.

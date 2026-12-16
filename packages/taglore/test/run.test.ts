@@ -49,6 +49,16 @@ afterAll(() => {
 });
 
 describe("runTaglore end to end", () => {
+  it("escapes portal text and includes the page in evidence", async () => {
+    const r = await runTaglore({ cwd: repo, to: "v1.1.0", provider: "none", publishGithubRelease: false,
+      portal: true, productName: "<script>unsafe</script>", dryRun: true, log: silent });
+    const html = r.files.find(f => f.name === "index.html")!.content;
+    expect(html).toContain("&lt;script&gt;unsafe");
+    expect(html).toContain("./evidence.json");
+    expect(html).not.toContain("./sbom.cdx.json");
+    expect(r.files.find(f => f.name === "evidence.json")!.content).toContain("index.html");
+  });
+
   it("translates only prose and indexes localized output", async () => {
     const { vi } = await import("vitest");
     const mock = vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {

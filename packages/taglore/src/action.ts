@@ -153,6 +153,7 @@ async function main() {
     releaseDraft: bool("release-draft", false),
     includeCommits: bool("include-commits", true),
     baselineFile: input("baseline-file"),
+    portal: bool("portal", false),
     outputDir: input("output-dir"),
     s3Uri: input("s3-uri"),
     s3Region: input("s3-region"),
